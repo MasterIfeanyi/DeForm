@@ -1,115 +1,43 @@
 'use client';
-import React from "react";
-import { Input, TextArea, Checkbox, FieldLabel } from "@/components/ui";
-import { useDeferredValue } from 'react';
 
-// This is a separate component that renders ONE field (used by the List)
-const FieldRow = ({ field }) => {
+function PreviewField({ field }) {
+  const { config } = field;
+  const shared = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700';
+  let control;
 
-    // const field = data[index];
+  if (field.type === 'LONG_TEXT') {
+    control = <textarea rows={3} disabled placeholder={config.placeholder} className={shared} />;
+  } else if (field.type === 'SINGLE_SELECT') {
+    control = <select disabled className={shared}><option>Select an option</option>{config.options?.map((option, index) => <option key={index}>{option}</option>)}</select>;
+  } else if (['CHECKBOX', 'MULTIPLE_SELECT', 'RADIO'].includes(field.type)) {
+    control = <div className="space-y-2">{config.options?.map((option, index) => <label key={index} className="flex items-center gap-2 text-sm text-slate-600"><input disabled type={field.type === 'RADIO' ? 'radio' : 'checkbox'} />{option}</label>)}</div>;
+  } else {
+    const type = { EMAIL: 'email', PHONE: 'tel', NUMBER: 'number', DATE: 'date' }[field.type] ?? 'text';
+    control = <input disabled type={type} placeholder={config.placeholder} className={shared} />;
+  }
 
-    if (!field || !field.config) {
-        return <div></div>;
-    };
+  return (
+    <div>
+      <div className="mb-1 text-sm font-medium text-slate-800">{config.label || 'Untitled field'}{config.required && <span className="ml-1 text-rose-600">*</span>}</div>
+      {config.helpText && <p className="mb-2 text-xs text-slate-500">{config.helpText}</p>}
+      {control}
+    </div>
+  );
+}
 
-
-    return (
-        <div key={field.id} className="space-y-2">
-            <FieldLabel
-                label={field.config.label}
-                required={field.config.required}
-                htmlFor={field.id}
-            />
-
-            {/* Render appropriate input based on field type */}
-            {['EMAIL', 'PHONE'].includes(field.type) && (
-                <Input
-                    type={field.type === 'EMAIL' ? 'email' : 'text'}
-                    placeholder={field.config.placeholder}
-                    disabled={true}
-                    className="px-3 py-2 border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-                />
-            )}
-
-            {field.type === 'NUMBER' && (
-                <Input
-                    type="number"
-                    placeholder={field.config.placeholder}
-                    disabled
-                    className="px-3 py-2 border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-                />
-            )}
-
-            {field.type === 'SHORT_TEXT' && (
-                <Input
-                    type="text"
-                    placeholder={field.config.placeholder}
-                    disabled
-                    className="px-3 py-2 border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-                />
-            )}
-
-            {field.type === 'TEXTAREA' && (
-                <TextArea
-                    id={field.id}
-                    value=""
-                    onChange={() => {}}
-                    placeholder={field.config.placeholder}
-                    rows={3}
-                    disabled
-                />
-            )}
-
-            {field.type === 'DATE' && (
-                <Input
-                    type="date"
-                    disabled
-                    className="border border-gray-300 focus:ring-2 focus:ring-blue-500"
-                />
-            )}
-
-            {field.type === 'CHECKBOX' && Array.isArray(field.config.options) && (
-                <div className="space-y-2">
-                    {field.config.options.map((option, idx) => (
-                        <Checkbox
-                            key={idx}
-                            label={option}
-                            disabled
-                            checked={false}
-                        />
-                    ))}
-                </div>
-            )}
+export default function LivePreview({ fields, title, description }) {
+  return (
+    <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-5 xl:block">
+      <h2 className="text-sm font-semibold text-slate-900">Live preview</h2>
+      <p className="mb-4 mt-1 text-xs text-slate-500">Preview of the published form.</p>
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 className="text-xl font-semibold text-slate-900">{title || 'Untitled form'}</h3>
+        {description && <p className="mb-5 mt-2 text-sm text-slate-600">{description}</p>}
+        <div className="mt-5 space-y-5">
+          {fields.length ? fields.map((field) => <PreviewField key={field.id} field={field} />) : <p className="text-sm text-slate-400">Add fields to see them here.</p>}
         </div>
-    );
-};
-
-const LivePreview = ({ fields}) => {
-
-    const safeFields = (fields || []).filter(Boolean);
-
-    const deferredFields = useDeferredValue(safeFields);
-
-    return (
-        <aside className="w-96 bg-gray-100 border-l border-gray-200 p-6 overflow-y-auto">
-            <div className="mb-4">
-                <h2 className="text-lg font-bold text-gray-900 mb-2">Preview</h2>
-                <p className="text-sm text-gray-500">Live preview of your form</p>
-            </div>
-
-            <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                {deferredFields.length === 0 ? (
-                    <p className="text-gray-400 text-center py-8">Add fields to see preview</p>
-                ) : (
-                    <div className="space-y-6">
-                        {deferredFields.map((field) => (
-                            <FieldRow key={field.id} field={field} />
-                        ))}
-                    </div>
-                )}
-            </div>
-        </aside>
-    );
-};
-
-export default React.memo(LivePreview);
+        {fields.length > 0 && <button type="button" disabled className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Submit</button>}
+      </div>
+    </aside>
+  );
+}

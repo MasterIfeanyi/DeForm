@@ -2,121 +2,80 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { getFieldTypeById } from '@/lib/builder/fieldRegistry';
-import { Checkbox, Input } from '@/components/ui';
-import { FiTrash2, FiCopy, FiMove } from 'react-icons/fi';
+import { FiCopy, FiMove, FiTrash2 } from 'react-icons/fi';
 
+export default function CanvasField({ field, isSelected, onSelect, onRemove, onDuplicate, onUpdate }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: field.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.45 : 1 };
+  const config = field.config;
+  const hasOptions = ['SINGLE_SELECT', 'MULTIPLE_SELECT', 'CHECKBOX', 'RADIO'].includes(field.type);
 
-export default function CanvasField({
-  field,
-  isSelected,
-  onSelect,
-  onRemove,
-  onDuplicate,
-  onUpdate,
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: `field-${field.id}` });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
+  const updateOption = (index, value) => {
+    const options = [...(config.options ?? [])];
+    options[index] = value;
+    onUpdate({ options });
   };
 
-  const fieldType = getFieldTypeById(field.type);
-
   return (
-    <div
+    <article
       ref={setNodeRef}
       style={style}
-      className={`
-        group relative bg-white rounded-lg border-2 p-4
-        ${isSelected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-200'}
-        hover:border-blue-300 transition-all cursor-pointer
-      `}
-      onClick={() => onSelect(field.id)}
+      onClick={onSelect}
+      className={`rounded-xl border bg-white p-5 shadow-sm transition ${isSelected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200 hover:border-slate-300'}`}
     >
-      {/* Drag Handle */}
-      <div
-        {...attributes}
-        {...listeners}
-        className="absolute left-2 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-100 transition-opacity"
-      >
-        <FiMove className="w-5 h-5 text-gray-400" />
+      <div className="mb-4 flex items-center gap-3">
+        <button type="button" {...attributes} {...listeners} aria-label="Move field" className="cursor-grab touch-none text-slate-400 hover:text-slate-700">
+          <FiMove />
+        </button>
+        <span className="flex-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{field.type.replaceAll('_', ' ')}</span>
+        <button type="button" onClick={(event) => { event.stopPropagation(); onDuplicate(); }} aria-label="Duplicate field" className="rounded p-2 text-slate-500 hover:bg-slate-100"><FiCopy /></button>
+        <button type="button" onClick={(event) => { event.stopPropagation(); onRemove(); }} aria-label="Delete field" className="rounded p-2 text-rose-600 hover:bg-rose-50"><FiTrash2 /></button>
       </div>
 
-      {/* Field Content */}
-      <div className="pl-6">
-        <div className="flex items-start justify-between gap-4">
-            <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                    <Input
-                        type="text"
-                        value={field.config.label}
-                        onChange={(e) => onUpdate({ label: e.target.value })}
-                        onClick={(e) => e.stopPropagation()}
-                        icon={true}
-                        imgSrc={fieldType.icon}
-                        className="flex-1 font-medium text-gray-900 bg-transparent border-b border-transparent hover:border-gray-300 focus:border-blue-500 focus:outline-none px-1 py-0.5"
-                    />
-                </div>
+      <label className="mb-1 block text-sm font-medium text-slate-800">Field label</label>
+      <input
+        value={config.label ?? ''}
+        onClick={(event) => event.stopPropagation()}
+        onChange={(event) => onUpdate({ label: event.target.value })}
+        className="mb-4 w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+      />
 
-                {/* Field Preview based on type */}
-                {['SHORT_TEXT', 'EMAIL', 'PHONE'].includes(field.type) && (
-                    <Input
-                        type={field.type === 'EMAIL' ? 'email' : 'text'}
-                        placeholder={field.config.placeholder}
-                        value={field.config.placeholder}
-                        onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => onUpdate({ placeholder: e.target.value })}
-                        className="w-full text-sm border border-gray-300 focus:ring-2 focus:ring-blue-500"
-                    />
-                )}
+      {hasOptions ? (
+        <div className="space-y-2">
+          {(config.options ?? []).map((option, index) => (
+            <div key={`${field.id}-option-${index}`} className="flex items-center gap-2">
+              <input
+                value={option}
+                aria-label={`Option ${index + 1}`}
+                onClick={(event) => event.stopPropagation()}
+                onChange={(event) => updateOption(index, event.target.value)}
+                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm"
+              />
+              {config.options.length > 2 && <button type="button" onClick={() => onUpdate({ options: config.options.filter((_, optionIndex) => optionIndex !== index) })} className="px-2 text-slate-500" aria-label="Remove option">×</button>}
             </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onDuplicate(field.id);
-                    }}
-                    className="p-1.5 hover:bg-gray-100 rounded"
-                    title="Duplicate"
-                >
-                    <FiCopy className="w-4 h-4 text-gray-600" />
-                </button>
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onRemove(field.id);
-                    }}
-                    className="p-1.5 hover:bg-red-50 rounded"
-                    title="Delete"
-                >
-                    <FiTrash2 className="w-4 h-4 text-red-600" />
-                </button>
-            </div>
+          ))}
+          <button type="button" onClick={() => onUpdate({ options: [...(config.options ?? []), `Option ${(config.options?.length ?? 0) + 1}`] })} className="text-sm font-medium text-blue-700">+ Add option</button>
         </div>
+      ) : !['DATE'].includes(field.type) && (
+        <input disabled placeholder={config.placeholder ?? 'Answer preview'} type={field.type === 'EMAIL' ? 'email' : field.type === 'NUMBER' ? 'number' : 'text'} className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm" />
+      )}
 
-            <Checkbox
-                label="Required"
-                checked={field.config.required}
-                disabled={false}
-                onChange={(e) => {
-                    e.stopPropagation(); // prevents triggering parent onClick
-                    onUpdate({ required: e.target.checked });
-                }}
-                className="mt-3 text-sm text-gray-600"
-            />
+      {field.type !== 'DATE' && config.placeholder !== undefined && !hasOptions && (
+        <div className="mt-3">
+          <label className="mb-1 block text-xs font-medium text-slate-500">Placeholder</label>
+          <input value={config.placeholder ?? ''} onClick={(event) => event.stopPropagation()} onChange={(event) => onUpdate({ placeholder: event.target.value })} className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm" />
         </div>
-    </div>
+      )}
+
+      <div className="mt-3">
+        <label className="mb-1 block text-xs font-medium text-slate-500">Help text</label>
+        <input value={config.helpText ?? ''} onClick={(event) => event.stopPropagation()} onChange={(event) => onUpdate({ helpText: event.target.value })} placeholder="Optional instructions for respondents" className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm" />
+      </div>
+
+      <label className="mt-4 inline-flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" checked={Boolean(config.required)} onClick={(event) => event.stopPropagation()} onChange={(event) => onUpdate({ required: event.target.checked })} />
+        Required
+      </label>
+    </article>
   );
 }

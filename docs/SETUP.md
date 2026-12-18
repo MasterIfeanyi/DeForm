@@ -1,60 +1,31 @@
-# DeForm Setup Guide
+# DeForm setup
 
-## Prerequisites
+## Requirements
 
-- Node.js 18+
-- PostgreSQL 14+
+- Node.js 20 or later
+- MongoDB Atlas or a MongoDB replica set (Prisma's MongoDB connector needs replica-set support for transactions)
 
-## Local Development Setup
+## Run locally
 
-1. Clone the repository
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` to your MongoDB connection string. The database name must be included in the URL, for example:
 
-```bash
-    git clone https://github.com/masterifeanyi/deform.git
-    cd deform
-```
+   ```env
+   DATABASE_URL="mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/DEFORM?retryWrites=true&w=majority&authSource=admin"
+   ```
 
-2. Install dependencies
+   Use the Atlas **database user** credentials. URL-encode reserved characters in the username or password (for example, `@` becomes `%40`). Add your current IP address to the Atlas project IP access list.
 
-```bash
-    npm install
-```
+3. Set `NEXTAUTH_SECRET` and the email/provider settings needed by the authentication methods you enable.
+4. Push the schema to MongoDB with `npm run prisma:push`.
+5. Generate the Prisma client with `npm run prisma:generate`.
+6. Start the app with `npm run dev` and open `http://localhost:3000`.
 
-3. Set up PostgreSQL database
-   
-```bash
-    # macOS (with Homebrew)
-    brew install postgresql
-    brew services start postgresql
-    createdb deform_db
+MongoDB collections are created as the app writes data; relational SQL migrations are not used. For local MongoDB, configure a replica set before connecting Prisma.
 
-    # Ubuntu/Debian
-    sudo apt install postgresql
-    sudo service postgresql start
-    sudo -u postgres createdb deform_db
-```
+## Useful commands
 
-4. Configure environment variables
-
-```bash
-    cp .env.example .env.local
-    # Edit .env.local with your database credentials
-```
-
-5. Run database migrations
-
-```bash
-    npm run prisma:migrate
-```
-
-6. Start development server
-
-```bash
-    npm run dev
-```
-
-## Commands
-
-- `npm run prisma:studio` - Open Prisma Studio (database GUI)
-- `npm run prisma:migrate` - Create and apply new migration
-- `npm run prisma:generate` - Regenerate Prisma Client
+- `npm run prisma:push` — apply Prisma schema changes to MongoDB.
+- `npm run prisma:generate` — regenerate the Prisma client after schema changes.
+- `npm run prisma:studio` — inspect the configured database.
+- `npm run build` — create a production build.

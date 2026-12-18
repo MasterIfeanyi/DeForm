@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState, useRef, useEffect, useLayoutEffect } from 'react'
+import React, { useMemo, useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui'
 import Icon from '@/icons/Icon'
@@ -14,22 +14,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 const STATS_CONFIG = [
     { key: 'forms', title: 'Forms', icon: 'document', path: 'forms.total' },
     { key: 'responses', title: 'Responses', icon: 'email', path: 'responses.total' },
-    { key: 'views', title: 'Views', icon: 'eye', path: 'views.total' },
-    { key: 'conversion', title: 'Conversion', icon: 'chart', path: 'conversion.rate' },
 ];
-
-const dashboardMetrics = {
-    forms: { total: 12 },
-    responses: { total: 1245 },
-    views: { total: 3890 },
-    conversion: { rate: 24 },
-};
 
 export default function Dashboard() {
 
     const [isDragging, setIsDragging] = useState(false);
     const dividerRef = useRef(null);
-    const hasLoaded = useRef(false);
 
     const [sidebarWidth, setSidebarWidth] = useState(() => {
         if (typeof window === 'undefined') return 216; // SSR guard
@@ -79,8 +69,6 @@ export default function Dashboard() {
     const navItems = [
         { href: "/dashboard", label: "Dashboard", icon: "home" },
         { href: "/forms", label: "My Forms", icon: "document" },
-        { href: "/analytics", label: "Analytics", icon: "chart" },
-        { href: "/settings", label: "Settings", icon: "settings" },
     ];
 
     const handleLogout = () => {
@@ -89,19 +77,22 @@ export default function Dashboard() {
         signOut({ callbackUrl: '/signin' });
     };
 
-    // const { data: dashboardMetrics } = useQuery({
-    //   queryKey: ['dashboard-metrics'],
-    //   queryFn: () => fetch('/api/dashboard').then(res => res.json()),
-    //   staleTime: 5 * 60 * 1000,
-    //   refetchOnWindowFocus: false,
-    // });
+    const { data: dashboardMetrics = {} } = useQuery({
+        queryKey: ['dashboard-metrics'],
+        queryFn: async () => {
+            const response = await fetch('/api/dashboard');
+            if (!response.ok) throw new Error('Could not load dashboard statistics.');
+            return response.json();
+        },
+        staleTime: 60_000,
+    });
 
-    const { data: forms = [], isLoading } = useQuery({
+    const { data: forms = [], isLoading, isError: formsError } = useQuery({
         queryKey: ['forms'],
         queryFn: async () => {
             const res = await fetch('/api/forms')
-            if (!res.ok) return [] // 401, 500, etc → just return empty array
             const data = await res.json()
+            if (!res.ok) throw new Error(data.error || 'Could not load forms.')
             return Array.isArray(data) ? data : []
         },
         // .then(data => Array.isArray(data) ? data : data.forms ?? data.data ?? []),
@@ -109,13 +100,11 @@ export default function Dashboard() {
         refetchOnWindowFocus: false,
     })
 
-    const stats = useMemo(() => {
-        return STATS_CONFIG.map(stat => ({
+    const stats = useMemo(() => STATS_CONFIG.map(stat => ({
             title: stat.title,
-            value: getNestedValue(dashboardMetrics, stat.path)?.toLocaleString() || '0',
+            value: (getNestedValue(dashboardMetrics, stat.path) ?? 0).toLocaleString(),
             icon: <Icon name={stat.icon} className="w-5 h-5" />,
-        }));
-    }, []);
+        })), [dashboardMetrics]);
 
 
     return (
@@ -164,7 +153,7 @@ export default function Dashboard() {
                         <h1 className="text-2xl font-medium">Dashboard</h1>
                         <p className="text-muted-foreground text-sm">Manage your forms and track responses</p>
                     </div>
-                    <Link href="builder" className="rounded-xl! p-3! text-white bg-blue-600! hover:bg-blue-700!">
+                    <Link href="/builder" className="rounded-xl! p-3! text-white bg-blue-600! hover:bg-blue-700!">
                         + Create Form
                     </Link>
                 </div>
@@ -192,8 +181,10 @@ export default function Dashboard() {
                         <div className="space-y-3">
                             {isLoading ? (
                                 <p className="text-sm text-muted-foreground">Loading...</p>
+                            ) : formsError ? (
+                                <p role="alert" className="text-sm text-danger">Could not load your forms. Refresh and try again.</p>
                             ) : forms.length === 0 ? (
-                                <div>empty state</div>
+                                <p className="text-sm text-muted-foreground">No forms yet. Create one to get started.</p>
                             ) : (
                                 forms.map(form => <FormCard key={form.id} form={form} />)
                             )}
@@ -206,16 +197,16 @@ export default function Dashboard() {
                 </div>
 
                 {/* Empty State */}
-                {forms.length === 0 && (
+                {!isLoading && !formsError && forms.length === 0 && (
                     <div className="mt-10 border border-dashed border-border rounded-xl p-10 text-center">
                         <Icon name="document" className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
                         <h3 className="font-medium mb-1">No forms yet</h3>
                         <p className="text-sm text-muted-foreground mb-4">
                             Create your first form to start collecting responses
                         </p>
-                        <Button className="rounded-xl! bg-blue-600! hover:bg-blue-700!">
+                        <Link href="/builder" className="inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
                             Create your first form
-                        </Button>
+                        </Link>
                     </div>
                 )}
             </main>

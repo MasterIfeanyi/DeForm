@@ -59,7 +59,7 @@ export default function FormDetailPage() {
             {form.description && (
               <p className="text-muted-foreground text-sm mt-1">{form.description}</p>
             )}
-            <div className="flex items-center gap-3 mt-3">
+            <div className="flex flex-wrap items-center gap-3 mt-3">
               <span className={`text-xs px-2.5 py-1 rounded-full font-medium
                 ${form.status === 'PUBLISHED'
                   ? 'bg-green-100 text-green-700'
@@ -69,18 +69,23 @@ export default function FormDetailPage() {
                 }`}>
                 {form.status.charAt(0) + form.status.slice(1).toLowerCase()}
               </span>
-              <span className="text-sm text-muted-foreground">
+              <Link href={`/forms/${form.id}/responses`} className="text-sm text-muted-foreground hover:text-primary hover:underline">
                 {form.submissionCount} {form.submissionCount === 1 ? 'response' : 'responses'}
-              </span>
+              </Link>
               <span className="text-sm text-muted-foreground">
                 {form.fields.length} {form.fields.length === 1 ? 'field' : 'fields'}
               </span>
+              {form.published && form.slug && (
+                <Link href={`/f/${form.slug}`} target="_blank" className="text-sm font-medium text-primary hover:underline">
+                  Open public form ↗
+                </Link>
+              )}
             </div>
           </div>
 
           <Button
             variant="other"
-            onClick={() => router.push(`/builder?formId=${form.id}`)}
+            onClick={() => router.push(`/builder/${form.id}`)}
             icon={<Icon name="edit" className="w-4 h-4" />}
           >
             Edit
@@ -98,7 +103,7 @@ export default function FormDetailPage() {
               <p className="text-sm text-muted-foreground">No fields added yet.</p>
               <Button
                 className="mt-4 rounded-xl! bg-blue-600! hover:bg-blue-700!"
-                onClick={() => router.push(`/builder?formId=${form.id}`)}
+                onClick={() => router.push(`/builder/${form.id}`)}
               >
                 Open in Builder
               </Button>
@@ -108,16 +113,16 @@ export default function FormDetailPage() {
               {form.fields.map((field) => (
                 <div key={field.id} className="flex items-center justify-between px-5 py-3">
                   <div>
-                    <p className="text-sm font-medium">{field.label}</p>
-                    {field.placeholder && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{field.placeholder}</p>
+                    <p className="text-sm font-medium">{field.config?.label || field.label || 'Untitled field'}</p>
+                    {(field.config?.placeholder || field.placeholder) && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{field.config?.placeholder || field.placeholder}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full">
                       {field.type.replace(/_/g, ' ').toLowerCase()}
                     </span>
-                    {field.required && (
+                    {(field.config?.required ?? field.required) && (
                       <span className="text-xs text-danger font-medium">Required</span>
                     )}
                   </div>

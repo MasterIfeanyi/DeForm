@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# DeForm
 
-## Getting Started
+DeForm is an open-source form builder built with Next.js, React, Prisma, and MongoDB. Add fields by dragging them onto the canvas or selecting them from the field list, edit the form live, and save drafts to your account.
 
-First, run the development server:
+## Getting started
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+See [docs/SETUP.md](docs/SETUP.md) for MongoDB configuration and local development instructions.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Form builder
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- Drag fields from the field library onto the canvas, or tap a field to add it.
+- Reorder fields by dragging their handles.
+- Edit labels, placeholders, choice options, and required settings in place.
+- Review changes in the live preview and save drafts to MongoDB.
+- Publish a form to make a public response link; submissions are validated and stored in MongoDB.
+- Review responses in the dashboard and export the latest 500 as CSV.
+- Sign in is required to create, save, and publish forms.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## State and performance
 
-## Learn More
+The builder uses a reducer-backed normalized state: field data is keyed by stable IDs, with a separate ordered ID list. This avoids rebuilding and renumbering every field record for common edits, and gives drag-and-drop a stable ordering model. The builder currently limits a form to 100 fields. For this expected form size, React's built-in reducer avoids an extra runtime dependency while keeping the state transitions explicit.
 
-To learn more about Next.js, take a look at the following resources:
+## Contributing
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Issues and pull requests are welcome. Please describe the problem being solved and include steps to reproduce UI changes. See [docs/SETUP.md](docs/SETUP.md) to run the project locally.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+DeForm is released under the [MIT License](LICENSE).

@@ -1,22 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
 import prisma from '@/lib/prisma';
 
-export async function GET(req) {
-  const session = await getServerSession();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const userId = session.user.id;
-
-  const [forms, responses] = await Promise.all([
-    prisma.form.count({ where: { userId } }),
-    prisma.response.count({ where: { form: { userId } } }),
-  ]);
-
-  return NextResponse.json({
-    forms:      { total: forms     },
-    responses:  { total: responses },
-    views:      { total: 0         }, // add later
-    conversion: { rate: 0          }, // add later
+  const forms = await prisma.form.findMany({
+    where: { userId: session.user.id },
+    select: { id: true },
   });
+  const responses = forms.length
+    ? await prisma.submission.count({ where: { formId: { in: forms.map((form) => form.id) } } })
+    : 0;
+
+  return NextResponse.json({ forms: { total: forms.length }, responses: { total: responses } });
 }
