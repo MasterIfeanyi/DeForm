@@ -3,45 +3,36 @@
 import { useDraggable } from '@dnd-kit/core';
 import { getAllFieldTypes } from '@/lib/builder/fieldRegistry';
 
-function DraggableFieldType({ fieldType }) {
+function DraggableFieldType({ fieldType, onAdd }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `sidebar-${fieldType.id}`,
-    data: { fieldType },
+    data: { fieldTypeId: fieldType.id },
   });
 
-    return (
-        <div
-            ref={setNodeRef}
-            {...listeners}
-            {...attributes}
-            className={`
-                flex items-center gap-3 p-3 bg-white rounded-lg border-2 border-gray-200
-                hover:border-blue-400 hover:shadow-md cursor-grab active:cursor-grabbing
-                transition-all duration-150
-                ${isDragging ? 'opacity-50' : 'opacity-100'}
-            `}
-            >
-            <span className="text-2xl">{fieldType.icon}</span>
-            <span className="font-medium text-gray-700">{fieldType.label}</span>
-        </div>
-    );
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-slate-700 shadow-sm transition hover:border-blue-400 ${isDragging ? 'opacity-40' : ''}`}
+    >
+      <button type="button" onClick={() => onAdd(fieldType.id)} className="min-w-0 flex-1 text-left font-medium hover:text-blue-700">
+        <span className="block truncate">{fieldType.label}</span>
+        <span className="block text-xs font-normal text-slate-400">{fieldType.category}</span>
+      </button>
+      <button type="button" {...attributes} {...listeners} aria-label={`Drag ${fieldType.label}`} className="cursor-grab touch-none rounded px-1 text-slate-400 hover:bg-slate-100">⠿</button>
+    </div>
+  );
 }
 
-export default function FieldsSidebar() {
-  const fieldTypes = getAllFieldTypes();
-
-    return (
-        <aside className="w-64 bg-white border-r border-gray-200 p-4 overflow-y-auto">
-            <div className="mb-4">
-                <h2 className="text-lg font-bold text-gray-900">Fields</h2>
-                <p className="text-sm text-gray-500">Drag to add to form</p>
-            </div>
-
-            <div className="space-y-2">
-                {fieldTypes.map((fieldType) => (
-                <DraggableFieldType key={fieldType.id} fieldType={fieldType} />
-                ))}
-            </div>
-        </aside>
-    );
+export default function FieldsSidebar({ onAdd }) {
+  return (
+    <aside className="w-full shrink-0 border-b border-slate-200 bg-slate-50 p-4 lg:w-60 lg:border-b-0 lg:border-r">
+      <h2 className="mb-1 text-sm font-semibold text-slate-900">Add a field</h2>
+      <p className="mb-4 text-xs text-slate-500">Drag onto the canvas or tap to add.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+        {getAllFieldTypes().map((fieldType) => (
+          <DraggableFieldType key={fieldType.id} fieldType={fieldType} onAdd={onAdd} />
+        ))}
+      </div>
+    </aside>
+  );
 }
